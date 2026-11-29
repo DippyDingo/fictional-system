@@ -5,8 +5,7 @@
   "buildCommand": "npm run vercel:build",
   "outputDirectory": "public",
   "functions": {
-    "api/index.js": { "includeFiles": "src/site/views/**" },
-    "api/bot.js": {}
+    "api/index.js": { "includeFiles": "src/site/views/**" }
   },
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
   "crons": [
