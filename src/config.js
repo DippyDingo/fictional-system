@@ -25,6 +25,8 @@ loadDotEnv();
 
 const env = process.env;
 const list = (s) => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+// Telegram user ids are numeric — env gives strings, ctx.from.id gives numbers
+const numberList = (s) => list(s).map(Number).filter((n) => Number.isFinite(n));
 
 export const config = {
   app: {
@@ -58,7 +60,7 @@ export const config = {
   },
   telegram: {
     token: env.BOT_TOKEN ?? '',
-    adminIds: list(env.TELEGRAM_ADMIN_IDS),
+    adminIds: numberList(env.TELEGRAM_ADMIN_IDS),
   },
   radio: {
     icecastUrl: env.ICECAST_URL ?? 'http://radio:8000',

@@ -78,6 +78,16 @@ npm run start:bot
 `/admin` — админка (заявки, рассылка, статистика). Аудио от админа становится выпуском,
 фото — публикацией в галерее, голосовые слушателей летят в S3.
 
+### Проверка бота без токена
+
+Симулятор прогоняет настоящий диалог (FSM, админка, записи в SQLite) через
+grammY `handleUpdate()` с подменёнными API-вызовами — сеть не нужна:
+
+```bash
+DB_PATH=./data/bot-demo.db npm run seed
+DB_PATH=./data/bot-demo.db TELEGRAM_ADMIN_IDS=555 LOG_LEVEL=silent npm run demo:bot
+```
+
 ## Прод (Docker)
 
 ```bash

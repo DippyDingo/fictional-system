@@ -12,6 +12,7 @@
     "dev:bot": "node --watch src/bot/index.js",
     "start": "node src/site/index.js",
     "start:bot": "node src/bot/index.js",
+    "demo:bot": "node scripts/demo-bot.mjs",
     "seed": "node src/seed.js",
     "horoscope": "node src/generate-horoscope.js",
     "gen:audio": "node scripts/gen-audio.mjs",
