@@ -32,7 +32,7 @@ const EP_FIELDS = (lang) => ({
 });
 
 /**
- * Build the Fastify application (plugins, routes, hooks, bootstrap).
+ * Build the Fastify application (plugins, routes, hooks).
  * Entry points:
  *   - src/site/index.js  → long-running server (local / Docker)
  *   - api/index.js        → Vercel serverless function
@@ -40,18 +40,35 @@ const EP_FIELDS = (lang) => ({
 export async function buildApp() {
   openDb();
 
-  // Self-seeding demo: on a fresh database (e.g. serverless cold start)
-  // fill in shows, episodes, gallery and today’s horoscope.
-  await bootstrapDemoData();
+  // Lazy self-seeding: on a fresh database (e.g. serverless cold start)
+  // fill in shows, episodes, gallery and today’s horoscope. Awaited by a
+  // preHandler hook before the first query runs.
+  let bootstrapPromise = null;
+  const ensureBootstrap = () => {
+    bootstrapPromise ??= bootstrapDemoData().catch((err) => {
+      logger.error({ err }, 'demo bootstrap failed');
+      bootstrapPromise = null;
+      throw err;
+    });
+    return bootstrapPromise;
+  };
 
   const app = Fastify({
     loggerInstance: logger,
     trustProxy: true,
   });
 
+  app.addHook('preHandler', async () => {
+    await ensureBootstrap();
+  });
+
   await app.register(cookie);
   await app.register(view, { engine: { ejs }, root: path.join(__dirname, 'views'), defaultContext: { ZODIAC } });
-  await app.register(staticFiles, { root: STATIC_ROOT, prefix: '/' });
+  // Static files exist on long-lived hosts; on serverless the CDN serves
+  // public/ directly (see vercel.json routes), so tolerate a missing dir.
+  if (fs.existsSync(STATIC_ROOT)) {
+    await app.register(staticFiles, { root: STATIC_ROOT, prefix: '/' });
+  }
 
   /* ── i18n per request ────────────────────────────────────────────────────── */
 
