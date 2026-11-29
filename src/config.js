@@ -38,6 +38,8 @@ export const config = {
     defaultLang: env.DEFAULT_LANG === 'en' ? 'en' : 'ru',
     apiToken: env.API_TOKEN ?? 'dev-token',
     isProd: env.NODE_ENV === 'production',
+    // SEED_DEMO=0 → production mode: no demo shows/gallery/requests are seeded
+    seedDemo: env.SEED_DEMO !== '0',
   },
   db: {
     // Serverless platforms (Vercel) have an ephemeral filesystem: only /tmp is

@@ -6,6 +6,7 @@
  * Run: npm run seed
  */
 import { pathToFileURL } from 'node:url';
+import { config } from './config.js';
 import { all, get, openDb, run } from './db.js';
 import { ensureTodayForecast } from './forecasts.js';
 import { logger } from './logger.js';
@@ -142,15 +143,16 @@ export async function seedDemoData() {
  * Bootstrap for the website (local + serverless cold start):
  * seed demo content on a fresh database and always keep today’s
  * horoscope in place (generates one with the mock generator if no key).
+ * Production deployments can set SEED_DEMO=0 to skip demo content —
+ * only today’s horoscope is generated.
  */
 export async function bootstrapDemoData() {
   openDb();
-  if (!get('SELECT id FROM shows LIMIT 1')) {
+  if (config.app.seedDemo && !get('SELECT id FROM shows LIMIT 1')) {
     const result = await seedDemoData();
     logger.info(result, 'demo data seeded');
-  } else {
-    await ensureTodayForecast(new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' }));
   }
+  await ensureTodayForecast(new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' }));
 }
 
 /* CLI entry: `npm run seed` */
