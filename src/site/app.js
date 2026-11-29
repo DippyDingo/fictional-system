@@ -15,6 +15,8 @@ import { bootstrapDemoData } from '../seed.js';
 import { detectLang, isLocale, t, dayName, ZODIAC } from '../i18n.js';
 import { nowPlaying, streamUrl } from '../radio.js';
 import { localPath, publicUrl, s3Enabled } from '../s3.js';
+import { renderDemoTrack, rotatedDemoTrack } from '../synth.js';
+import { svgFor } from '../imgsvg.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const STATIC_ROOT = path.join(__dirname, 'static');
@@ -165,27 +167,25 @@ export async function buildApp() {
 
   /* ── Stream & media ──────────────────────────────────────────────────────── */
 
-  /** Player stream: redirects to Icecast in production; otherwise serves the
-   *  generated demo loop (./storage locally, committed audio-demo copy on
-   *  serverless where ./storage does not exist). */
+  /** Player stream: redirects to Icecast in production; otherwise serves a
+   *  synth-generated ambient loop (pure Node — works on any runtime, incl.
+   *  serverless where no binary assets or ./storage exist). */
   app.get('/stream', async (req, reply) => {
     if (config.radio.publicStreamUrl) {
       return reply.redirect(302, config.radio.publicStreamUrl);
     }
-    const candidates = [path.resolve('storage', 'stream'), path.join(STATIC_ROOT, 'audio-demo')];
-    let chosen = null;
-    let files = [];
-    for (const dir of candidates) {
-      if (fs.existsSync(dir)) {
-        const found = fs.readdirSync(dir).filter((x) => x.endsWith('.wav')).sort();
-        if (found.length) { chosen = dir; files = found; break; }
-      }
-    }
-    if (!chosen) return reply.code(503).send('demo audio missing: run `npm run gen:audio`');
-    const pick = files[Math.floor((Date.now() / 60000) % files.length)];
     reply.header('Content-Type', 'audio/wav');
     reply.header('Cache-Control', 'no-store');
-    return reply.send(fs.createReadStream(path.join(chosen, pick)));
+    return reply.send(rotatedDemoTrack());
+  });
+
+  /** Demo episode audio, synthesized on the fly (no binary files needed). */
+  app.get('/audio-demo/:file', async (req, reply) => {
+    const wav = renderDemoTrack(req.params.file);
+    if (!wav) return reply.callNotFound();
+    reply.header('Content-Type', 'audio/wav');
+    reply.header('Cache-Control', 'public, max-age=86400');
+    return reply.send(wav);
   });
 
   /** Local fallback for S3 objects in development (uploads, episodes, photos). */
@@ -251,6 +251,13 @@ export async function buildApp() {
   /* ── Errors & 404 ────────────────────────────────────────────────────────── */
 
   app.setNotFoundHandler(async (req, reply) => {
+    // Missing raster images (serverless deploys without binary assets):
+    // return deterministic procedural SVG art instead of a broken image.
+    if (req.method === 'GET' && /^\/img\/.+\.(jpg|jpeg|png)$/i.test(req.url.split('?')[0])) {
+      reply.header('Content-Type', 'image/svg+xml');
+      reply.header('Cache-Control', 'public, max-age=86400');
+      return reply.send(svgFor(req.url.split('?')[0]));
+    }
     reply.code(404);
     return reply.view('pages/404.ejs', ctx(req, { meta: { title: '404' } }));
   });
