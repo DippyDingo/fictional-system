@@ -43,6 +43,9 @@ export const config = {
   ai: {
     apiKey: env.OPENAI_API_KEY ?? '',
     model: env.OPENAI_MODEL ?? 'gpt-4o-mini',
+    // Any OpenAI-compatible endpoint: https://api.openai.com/v1 (default),
+    // https://openrouter.ai/api/v1, https://api.groq.com/openai/v1, ...
+    baseUrl: (env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, ''),
   },
   s3: {
     endpoint: env.S3_ENDPOINT ?? '',

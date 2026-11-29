@@ -171,7 +171,7 @@ function buildPrompt(date) {
 }
 
 async function openaiForecast(date) {
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+  const res = await fetch(`${config.ai.baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${config.ai.apiKey}`,

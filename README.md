@@ -23,7 +23,7 @@
 |---|---|
 | Сайт | Fastify 5 (SSR, EJS), двуязычный RU/EN, свой плеер, тикер заказов |
 | Бот | grammY, long polling, inline-меню, FSM-сценарии, whitelist админов |
-| ИИ | OpenAI `gpt-4o-mini` → строгий JSON (zod-валидация), мок-режим без ключа |
+| ИИ | OpenAI API `gpt-4o-mini` → строгий JSON (zod-валидация); совместим с любым OpenAI-совместимым провайдером (`OPENAI_BASE_URL` — OpenRouter, Groq и др.); мок-режим без ключа |
 | Данные | SQLite встроенный в Node (`node:sqlite`), режим WAL, без нативных зависимостей |
 | Медиа | AWS SDK S3 (`@aws-sdk/client-s3`) → S3 Beget Cloud + CDN, локальный фолбэк |
 | Радио | Icecast2 + Liquidsoap (дейпартинг по времени суток), mp3 128 kbps / 44.1 kHz |
