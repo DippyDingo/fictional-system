@@ -1,0 +1,30 @@
+# Autodeploy to the server on push to master:
+# pull the repo, rebuild images, restart website + radio + bot.
+# Required secrets: SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, DEPLOY_DIR
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+            cd ${{ secrets.DEPLOY_DIR }}
+            git pull --ff-only
+            docker compose build --pull site bot radio
+            docker compose up -d site radio
+            docker compose --profile bot up -d bot
+            docker image prune -f
