@@ -1,0 +1,65 @@
+# Frequency 441 — full stack: website (Fastify), radio (Icecast + Liquidsoap)
+# and the Telegram bot in a separate profile `bot`.
+# Common volumes: `data` (SQLite) is shared by all services, `storage` holds
+# uploaded media (S3 fallback), `music` feeds Liquidsoap playlists.
+#
+#   docker compose up -d                 # website + radio
+#   docker compose --profile bot up -d   # everything, incl. Telegram bot
+#
+name: freq441
+
+services:
+  site:
+    build:
+      context: .
+      dockerfile: docker/site.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DB_PATH: /data/app.db
+      STORAGE_DIR: /app/storage
+      ICECAST_URL: http://radio:8000
+    volumes:
+      - data:/data
+      - storage:/app/storage
+      - music:/radio/music:ro
+    depends_on:
+      - radio
+
+  bot:
+    profiles: ["bot"]
+    build:
+      context: .
+      dockerfile: docker/bot.Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DB_PATH: /data/app.db
+      STORAGE_DIR: /app/storage
+      ICECAST_URL: http://radio:8000
+    volumes:
+      - data:/data
+      - storage:/app/storage
+    depends_on:
+      - radio
+
+  radio:
+    build:
+      context: ./radio
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - data:/data
+      - music:/radio/music
+      - storage:/radio/storage:ro
+
+volumes:
+  data:
+  storage:
+  music:

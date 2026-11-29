@@ -1,0 +1,140 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="hero" id="top">
+  <div class="hero-bg" style="background-image:url('/img/hero.jpg')"></div>
+  <div class="hero-overlay"></div>
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="hero-badge"><span class="pulse"></span><%= t('hero.badge') %></span>
+      <h1 class="hero-title"><%= t('hero.title1') %><br><span class="grad-text"><%= t('hero.title2') %></span></h1>
+      <p class="hero-sub"><%= t('hero.subtitle') %></p>
+      <div class="hero-cta">
+        <button class="btn btn-primary btn-xl" data-player-toggle>
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="btn-label"><%= t('common.play') %></span>
+        </button>
+        <a class="btn btn-ghost btn-xl" href="/horoscope"><%= t('hero.ctaHoroscope') %></a>
+      </div>
+      <p class="hero-note"><%= subscriberCount %> <%= lang === 'en' ? 'subscribed' : 'подписчиков на частоте' %> · 44.1 kHz · 24/7</p>
+    </div>
+
+    <aside class="now-card glass" data-now-card>
+      <div class="now-head">
+        <span class="now-state <%= now.live ? 'is-live' : 'is-demo' %>"><%= now.live ? t('common.live') : t('common.offline') %></span>
+        <span class="now-listeners" data-now-listeners>◉ <%= now.listeners %> <%= t('common.listeners') %></span>
+      </div>
+      <div class="now-track">
+        <div class="vinyl <%= 'vinyl-paused' %>" data-vinyl aria-hidden="true"></div>
+        <div>
+          <p class="now-title" data-now-title><%= now.track.title %></p>
+          <p class="now-artist" data-now-artist><%= now.track.artist %></p>
+        </div>
+      </div>
+      <div class="now-show">
+        <span class="now-show-label"><%= t('hero.currentShow') %></span>
+        <span class="now-show-value" data-now-show><%= lang === 'en' ? now.show.title_en : now.show.title_ru %> · <%= now.show.start_time %></span>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<% if (requests.length) { %>
+<section class="ticker-wrap" aria-label="<%= t('ticker.title') %>">
+  <div class="container ticker-head"><%= t('ticker.title') %> →</div>
+  <div class="ticker">
+    <div class="ticker-track">
+      <% [...requests, ...requests].forEach(function (r) { %>
+        <span class="ticker-item">🎧 <b><%= r.track %></b> — <%= r.user_name %><% if (r.dedication) { %> · «<%= r.dedication %>»<% } %></span>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="section container">
+  <div class="section-head">
+    <div>
+      <h2><%= t('homeForecast.title') %></h2>
+      <p class="section-sub"><%= t('homeForecast.subtitle') %></p>
+    </div>
+    <a class="btn btn-ghost" href="/horoscope"><%= t('homeForecast.read') %> →</a>
+  </div>
+  <% if (forecast) { %>
+  <a class="forecast-card glass" href="/horoscope">
+    <div class="forecast-main">
+      <p class="forecast-date"><%= forecast.date %> · <%= forecast.source === 'openai' ? t('common.byAI') : t('common.byMock') %></p>
+      <h3 class="forecast-headline"><%= lang === 'en' ? forecast.en.headline : forecast.ru.headline %></h3>
+      <p class="forecast-advice"><%= lang === 'en' ? forecast.en.advice : forecast.ru.advice %></p>
+      <div class="energy-row">
+        <span class="energy-label"><%= t('horoscope.energy') %></span>
+        <div class="energy-bar"><div class="energy-fill" style="width: <%= lang === 'en' ? forecast.en.energy : forecast.ru.energy %>%"></div></div>
+        <span class="energy-value"><%= lang === 'en' ? forecast.en.energy : forecast.ru.energy %>%</span>
+      </div>
+    </div>
+    <div class="forecast-track">
+      <span class="chip"><%= t('homeForecast.track') %></span>
+      <p class="track-title"><%= lang === 'en' ? forecast.en.track.title : forecast.ru.track.title %></p>
+      <p class="track-artist"><%= lang === 'en' ? forecast.en.track.artist : forecast.ru.track.artist %></p>
+      <span class="color-chip" style="background: <%= lang === 'en' ? forecast.en.color : forecast.ru.color %>"></span>
+    </div>
+  </a>
+  <% } %>
+</section>
+
+<section class="section container">
+  <div class="section-head">
+    <div>
+      <h2><%= t('homeSchedule.title') %></h2>
+      <p class="section-sub"><%= dayName(new Date().getDay() === 0 ? 6 : new Date().getDay() - 1) %></p>
+    </div>
+    <a class="btn btn-ghost" href="/schedule"><%= t('homeSchedule.all') %> →</a>
+  </div>
+  <div class="cards-grid">
+    <% todaysShows.forEach(function (s) { %>
+      <a class="card show-card glass" href="/shows/<%= s.slug %>">
+        <img src="<%= s.cover %>" alt="" loading="lazy" class="card-img">
+        <div class="card-body">
+          <span class="chip chip-time"><%= s.start_time %> · <%= s.duration_min %> <%= t('common.minutes') %></span>
+          <h3><%= s[f.title] %></h3>
+          <p><%= s[f.desc] %></p>
+        </div>
+      </a>
+    <% }) %>
+    <% if (!todaysShows.length) { %><p class="muted"><%= t('common.empty') %></p><% } %>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="section-head">
+    <div>
+      <h2><%= t('homeShows.title') %></h2>
+      <p class="section-sub"><%= t('homeShows.subtitle') %></p>
+    </div>
+    <a class="btn btn-ghost" href="/shows"><%= t('homeShows.all') %> →</a>
+  </div>
+  <div class="cards-grid">
+    <% shows.forEach(function (s) { %>
+      <a class="card show-card glass" href="/shows/<%= s.slug %>">
+        <img src="<%= s.cover %>" alt="" loading="lazy" class="card-img">
+        <div class="card-body">
+          <span class="chip chip-time"><%= dayName(s.day_of_week) %> · <%= s.start_time %></span>
+          <h3><%= s[f.title] %></h3>
+          <p class="muted"><%= s[f.host] %></p>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="bot-card glass">
+    <div class="bot-card-copy">
+      <h2>🤖 <%= t('botCard.title') %></h2>
+      <p><%= t('botCard.text') %></p>
+    </div>
+    <a class="btn btn-primary btn-xl" href="https://t.me/frequency441_bot" target="_blank" rel="noopener"><%= t('botCard.btn') %></a>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

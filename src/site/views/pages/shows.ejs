@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <p class="crumbs"><a href="/">← <%= t('nav.home') %></a></p>
+    <h1><%= t('shows.title') %></h1>
+    <p class="page-sub"><%= t('shows.subtitle') %></p>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="cards-grid">
+    <% shows.forEach(function (s) { %>
+      <a class="card show-card glass" href="/shows/<%= s.slug %>">
+        <img src="<%= s.cover %>" alt="" loading="lazy" class="card-img">
+        <div class="card-body">
+          <span class="chip chip-time"><%= dayName(s.day_of_week) %> · <%= s.start_time %></span>
+          <h3><%= s[f.title] %></h3>
+          <p><%= s[f.desc] %></p>
+          <p class="muted"><%= t('shows.episodes') %>: <%= counts[s.id] ?? 0 %> · <%= t('shows.host') %>: <b><%= s[f.host] %></b></p>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

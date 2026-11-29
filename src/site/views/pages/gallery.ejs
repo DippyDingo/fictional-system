@@ -1,0 +1,23 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <p class="crumbs"><a href="/">← <%= t('nav.home') %></a></p>
+    <h1><%= t('gallery.title') %></h1>
+    <p class="page-sub"><%= t('gallery.subtitle') %></p>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="masonry">
+    <% items.forEach(function (g) { %>
+      <figure class="masonry-item glass">
+        <img src="<%= g.url %>" alt="<%= g.caption %>" loading="lazy">
+        <figcaption><%= g.caption %></figcaption>
+      </figure>
+    <% }) %>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

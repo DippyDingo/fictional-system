@@ -1,0 +1,23 @@
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <span class="logo-text"><%= lang === 'ru' ? 'Частота' : 'Frequency' %> <em>441</em></span>
+      <p><%= t('meta.tagline') %> · 44.1 kHz</p>
+    </div>
+    <nav class="footer-nav">
+      <a href="/horoscope"><%= t('nav.horoscope') %></a>
+      <a href="/schedule"><%= t('nav.schedule') %></a>
+      <a href="/shows"><%= t('nav.shows') %></a>
+      <a href="/gallery"><%= t('nav.gallery') %></a>
+      <a href="/about"><%= t('nav.about') %></a>
+    </nav>
+    <div class="footer-meta">
+      <p><%= t('footer.madeWith') %></p>
+      <p>© 2026 Frequency 441 · <%= t('footer.rights') %></p>
+    </div>
+  </div>
+</footer>
+<script src="/js/player.js" defer></script>
+</body>
+</html>

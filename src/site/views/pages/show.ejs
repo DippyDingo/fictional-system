@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero with-cover">
+  <div class="container show-hero">
+    <img class="show-cover" src="<%= show.cover %>" alt="">
+    <div>
+      <p class="crumbs"><a href="/shows">← <%= t('shows.title') %></a></p>
+      <h1><%= show[f.title] %></h1>
+      <p class="page-sub"><%= show[f.desc] %></p>
+      <p class="muted">
+        <span class="chip chip-time"><%= dayName(show.day_of_week) %> · <%= show.start_time %> · <%= show.duration_min %> <%= t('common.minutes') %></span>
+        &nbsp;<%= t('shows.host') %>: <b><%= show[f.host] %></b>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section container">
+  <h2><%= t('shows.episodes') %></h2>
+  <% if (!episodes.length) { %><p class="muted"><%= t('shows.noEpisodes') %></p><% } %>
+  <div class="episodes">
+    <% episodes.forEach(function (e) { %>
+      <div class="glass episode-card">
+        <div class="episode-info">
+          <h3><%= e[ep.title] %></h3>
+          <p class="muted"><%= t('shows.published') %>: <%= new Date(e.published_at + 'Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU') %></p>
+        </div>
+        <audio controls preload="none" src="<%= epUrl(e.audio_key) %>" class="episode-audio"></audio>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,60 @@
+<icecast>
+  <location>London</location>
+  <admin>hello@freq441.fm</admin>
+
+  <limits>
+    <clients>500</clients>
+    <sources>3</sources>
+    <queue-size>524288</queue-size>
+    <client-timeout>30</client-timeout>
+    <header-timeout>15</header-timeout>
+    <source-timeout>10</source-timeout>
+    <burst-on-connect>65536</burst-on-connect>
+  </limits>
+
+  <authentication>
+    <!-- Change these before going live -->
+    <source-password>freq441-source</source-password>
+    <relay-password>freq441-relay</relay-password>
+    <admin-user>admin</admin-user>
+    <admin-password>freq441-admin</admin-password>
+  </authentication>
+
+  <hostname>localhost</hostname>
+  <listen-socket>
+    <port>8000</port>
+  </listen-socket>
+
+  <mount type="normal">
+    <mount-name>/stream.mp3</mount-name>
+    <max-listeners>500</max-listeners>
+    <fallback-mount>/stream.mp3</fallback-mount>
+    <charset>UTF-8</charset>
+    <public>0</public>
+    <bitrate>128</bitrate>
+    <audio-info>bitrate=128</audio-info>
+    <stream-name>Frequency 441</stream-name>
+    <stream-description>Your mood frequency · 44.1 kHz</stream-description>
+    <stream-url>https://freq441.fm</stream-url>
+    <genre>various</genre>
+  </mount>
+
+  <fileserve>1</fileserve>
+  <paths>
+    <basedir>/usr/share/icecast2</basedir>
+    <logdir>/var/log/icecast2</logdir>
+    <webroot>/usr/share/icecast2/web</webroot>
+    <adminroot>/usr/share/icecast2/admin</adminroot>
+    <pidfile>/var/run/icecast2/icecast.pid</pidfile>
+    <alias source="/" destination="/status.xsl"/>
+    <alias source="/status" destination="/status.xsl"/>
+  </paths>
+  <logging>
+    <accesslog>access.log</accesslog>
+    <errorlog>error.log</errorlog>
+    <loglevel>3</loglevel>
+  </logging>
+  <security>
+    <chroot>0</chroot>
+  </security>
+</icecast>
