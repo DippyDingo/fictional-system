@@ -1,0 +1,38 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <p class="crumbs"><a href="/">← <%= t('nav.home') %></a></p>
+    <h1><%= t('schedule.title') %></h1>
+    <p class="page-sub"><%= t('schedule.subtitle') %></p>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="week-grid">
+    <% byDay.forEach(function (shows, dow) { %>
+      <div class="day-col <%= dow === todayDow ? 'is-today' : '' %>">
+        <h3 class="day-name"><%= dayName(dow) %><% if (dow === todayDow) { %> <span class="chip chip-accent"><%= t('schedule.today') %></span><% } %></h3>
+        <% if (!shows.length) { %><p class="muted day-empty">—</p><% } %>
+        <% shows.forEach(function (s) { %>
+          <a class="glass day-card" href="/shows/<%= s.slug %>">
+            <span class="chip chip-time"><%= s.start_time %>–<%= endOf(s.start_time, s.duration_min) %></span>
+            <h4><%= s[f.title] %></h4>
+            <p class="muted"><%= s[f.host] %></p>
+          </a>
+        <% }) %>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<%
+function endOf(start, duration) {
+  const [h, m] = start.split(':').map(Number);
+  const total = h * 60 + m + duration;
+  return String(Math.floor(total / 60) % 24).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+}
+%>
+
+<%- include('../partials/footer') %>

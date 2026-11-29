@@ -1,0 +1,12 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container" style="text-align:center">
+    <h1 style="font-size:clamp(64px,10vw,140px)" class="grad-text">404</h1>
+    <p class="page-sub"><%= lang === 'ru' ? 'Эта частота не найдена. Попробуй настроиться заново.' : 'This frequency was not found. Try tuning again.' %></p>
+    <p style="margin-top:24px"><a class="btn btn-primary btn-xl" href="/"><%= t('nav.home') %></a></p>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

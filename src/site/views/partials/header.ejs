@@ -1,0 +1,33 @@
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="logo" aria-label="Frequency 441">
+      <svg class="logo-mark" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="0"  y="10" width="3.2" height="8"  rx="1.6" fill="var(--accent-1)"/>
+        <rect x="5.4" y="6"  width="3.2" height="16" rx="1.6" fill="var(--accent-2)"/>
+        <rect x="10.8" y="2" width="3.2" height="24" rx="1.6" fill="var(--accent-1)"/>
+        <rect x="16.2" y="7" width="3.2" height="14" rx="1.6" fill="var(--accent-3)"/>
+        <rect x="21.6" y="4" width="3.2" height="20" rx="1.6" fill="var(--accent-2)"/>
+        <rect x="27"   y="9" width="3.2" height="10" rx="1.6" fill="var(--accent-1)"/>
+        <rect x="32.4" y="6" width="3.2" height="16" rx="1.6" fill="var(--accent-3)"/>
+        <rect x="37"   y="11" width="3.2" height="6" rx="1.6" fill="var(--accent-2)"/>
+      </svg>
+      <span class="logo-text"><%= lang === 'ru' ? 'Частота' : 'Frequency' %> <em>441</em></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/" class="<%= currentPath === '/' ? 'active' : '' %>"><%= t('nav.home') %></a>
+      <a href="/horoscope" class="<%= currentPath.startsWith('/horoscope') ? 'active' : '' %>"><%= t('nav.horoscope') %></a>
+      <a href="/schedule" class="<%= currentPath.startsWith('/schedule') ? 'active' : '' %>"><%= t('nav.schedule') %></a>
+      <a href="/shows" class="<%= currentPath.startsWith('/shows') ? 'active' : '' %>"><%= t('nav.shows') %></a>
+      <a href="/gallery" class="<%= currentPath.startsWith('/gallery') ? 'active' : '' %>"><%= t('nav.gallery') %></a>
+      <a href="/about" class="<%= currentPath.startsWith('/about') ? 'active' : '' %>"><%= t('nav.about') %></a>
+    </nav>
+    <div class="header-actions">
+      <div class="lang-switch" role="group" aria-label="<%= t('common.langLabel') %>">
+        <a href="<%= switchLang(currentPath, 'ru') %>" class="<%= lang === 'ru' ? 'active' : '' %>">RU</a>
+        <a href="<%= switchLang(currentPath, 'en') %>" class="<%= lang === 'en' ? 'active' : '' %>">EN</a>
+      </div>
+      <span class="live-chip"><span class="dot"></span><%= t('common.live') %></span>
+    </div>
+  </div>
+</header>
+<main>

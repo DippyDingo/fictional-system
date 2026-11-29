@@ -1,0 +1,62 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <p class="crumbs"><a href="/">← <%= t('nav.home') %></a></p>
+    <h1><%= t('horoscope.title') %></h1>
+    <p class="page-sub"><%= t('horoscope.subtitle') %></p>
+  </div>
+</section>
+
+<% if (!forecast) { %>
+  <section class="section container"><p class="muted"><%= t('horoscope.empty') %></p></section>
+<% } else { const f = lang === 'en' ? forecast.en : forecast.ru; %>
+<section class="section container">
+  <article class="horoscope-grid">
+    <div class="glass forecast-block main-block">
+      <p class="forecast-date"><%= forecast.date %> · <%= forecast.source === 'openai' ? t('common.byAI') : t('common.byMock') %></p>
+      <h2 class="forecast-headline xl"><%= f.headline %></h2>
+      <div class="meta-row">
+        <div class="meta-box"><span class="meta-label"><%= t('horoscope.mood') %></span><span class="meta-value"><%= f.mood %></span></div>
+        <div class="meta-box"><span class="meta-label"><%= t('horoscope.color') %></span><span class="meta-value"><span class="color-chip lg" style="background:<%= f.color %>"></span><code><%= f.color %></code></span></div>
+      </div>
+      <div class="energy-row">
+        <span class="energy-label"><%= t('horoscope.energy') %></span>
+        <div class="energy-bar"><div class="energy-fill" style="width:<%= f.energy %>%; background:linear-gradient(90deg, var(--accent-2), <%= f.color %>)"></div></div>
+        <span class="energy-value"><%= f.energy %>%</span>
+      </div>
+      <div class="advice-block">
+        <span class="chip"><%= t('horoscope.advice') %></span>
+        <p><%= f.advice %></p>
+      </div>
+    </div>
+
+    <div class="glass forecast-block track-block">
+      <span class="chip chip-accent"><%= t('horoscope.track') %></span>
+      <div class="vinyl vinyl-spin" aria-hidden="true"></div>
+      <p class="track-title xl"><%= f.track.title %></p>
+      <p class="track-artist xl"><%= f.track.artist %></p>
+      <div class="advice-block small">
+        <span class="chip"><%= t('horoscope.why') %></span>
+        <p class="muted"><%= f.track.why %></p>
+      </div>
+    </div>
+  </article>
+
+  <h2 class="signs-title"><%= t('horoscope.signs') %></h2>
+  <div class="signs-grid">
+    <% ZODIAC.forEach(function (z) { const signText = f.signs.find(function (s) { return s.sign === z.sign; }); %>
+      <div class="glass sign-card">
+        <div class="sign-head">
+          <span class="sign-emoji"><%= z.emoji %></span>
+          <span class="sign-name"><%= z.name[lang] %></span>
+        </div>
+        <p class="sign-text"><%= signText ? signText.text : '' %></p>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<%- include('../partials/footer') %>
