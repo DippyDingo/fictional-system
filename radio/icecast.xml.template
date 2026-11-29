@@ -13,11 +13,11 @@
   </limits>
 
   <authentication>
-    <!-- Change these before going live -->
-    <source-password>freq441-source</source-password>
-    <relay-password>freq441-relay</relay-password>
-    <admin-user>admin</admin-user>
-    <admin-password>freq441-admin</admin-password>
+    <!-- Rendered at container start from .env via envsubst (see radio/start.sh) -->
+    <source-password>${ICECAST_SOURCE_PASSWORD}</source-password>
+    <relay-password>${ICECAST_RELAY_PASSWORD}</relay-password>
+    <admin-user>${ICECAST_ADMIN_USER}</admin-user>
+    <admin-password>${ICECAST_ADMIN_PASSWORD}</admin-password>
   </authentication>
 
   <hostname>localhost</hostname>

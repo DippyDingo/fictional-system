@@ -112,6 +112,12 @@ TELEGRAM_ADMIN_IDS=<твой Telegram id через запятую>
 ICECAST_URL=http://radio:8000
 PUBLIC_STREAM_URL=https://stream.example.com/stream.mp3
 
+# пароли Icecast (сгенерируй свои: openssl rand -hex 16)
+ICECAST_SOURCE_PASSWORD=<НОВЫЙ_ПАРОЛЬ_1>
+ICECAST_RELAY_PASSWORD=<НОВЫЙ_ПАРОЛЬ_2>
+ICECAST_ADMIN_USER=admin
+ICECAST_ADMIN_PASSWORD=<НОВЫЙ_ПАРОЛЬ_2>
+
 # опционально: ИИ-гороскоп настоящим gpt-4o-mini (без ключа — мок-генератор)
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
@@ -169,11 +175,22 @@ docker compose logs -f bot        # "bot polling started" — бот жив
 Открой `http://IP_СЕРВЕРА:3000` (если открывал порт) — сайт должен работать,
 кнопка Play — играть демо-эфир, пока ты не загрузишь музыку (шаг 8).
 
-### Настройки радио
+### Пароли радио
 
-Пароли Icecast сменить до продакшена: `radio/icecast.xml` → блок `<authentication>`
-(`source-password`, `admin-password`). Тот же пароль должен быть в `radio/liquidsoap.liq`
-(`password="freq441-source"`).
+В репозитории паролей нет: конфиги Icecast и Liquidsoap — шаблоны
+(`radio/*.template`), которые при старте контейнера заполняются из `.env`.
+Перед запуском сгенерируй и впиши в `.env`:
+
+```bash
+openssl rand -hex 16   # → ICECAST_SOURCE_PASSWORD
+openssl rand -hex 16   # → ICECAST_ADMIN_PASSWORD
+```
+
+- `ICECAST_SOURCE_PASSWORD` — с ним Liquidsoap заливает эфир в Icecast (главный пароль)
+- `ICECAST_ADMIN_PASSWORD` — вход в админку Icecast (`http://127.0.0.1:8000/admin/`)
+- Если пароли не заданы, контейнер radio не стартует и подскажет, что добавить
+
+После смены паролей: `docker compose up -d --build radio`.
 
 ---
 
@@ -332,6 +349,8 @@ docker run --rm \
 | «Сейчас в эфире» показывает демо | Icecast недоступен: `curl http://127.0.0.1:8000/status-json.xsl`, смотри `docker compose logs radio` |
 | В эфире тишина при живом Icecast | плейлисты пустые — см. шаг 6 (музыка в `/radio/music/...`) |
 | Сайт 502 через Nginx | контейнер site не запущен: `docker compose ps`, `docker compose logs site` |
+| Radio не стартует, «ICECAST_SOURCE_PASSWORD is not set» | пароли не заданы в `.env` — см. раздел «Пароли радио» |
+| Liquidsoap не подключается к Icecast | разные `ICECAST_SOURCE_PASSWORD` — они рендерятся из одного `.env`, пересоздай контейнер: `docker compose up -d --build radio` |
 | Гороскоп «mock» при заданном ключе | проверь `OPENAI_API_KEY`/`OPENAI_MODEL`; ключ с OpenRouter — задай и `OPENAI_BASE_URL` |
 | Ошибка записи БД | том `data` переполнен или права: `docker volume inspect freq441_data`, место: `df -h` |
 
@@ -340,7 +359,7 @@ docker run --rm \
 ## 13. Чек-лист продакшена перед «в эфир»
 
 - [ ] `.env`: уникальный `API_TOKEN`, `SEED_DEMO=0`, корректные `SITE_URL`/`PUBLIC_STREAM_URL`
-- [ ] Сменены пароли Icecast (`radio/icecast.xml` + `radio/liquidsoap.liq`)
+- [ ] Сгенерированы пароли Icecast (`ICECAST_*` в `.env`, `openssl rand -hex 16`)
 - [ ] HTTPS получен (certbot), 3000/8000 закрыты файрволом снаружи
 - [ ] Бот отвечает, админы прописаны
 - [ ] Музыка загружена, `status-json.xsl` показывает трек

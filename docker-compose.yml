@@ -54,6 +54,12 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    environment:
+      # Rendered into icecast.xml / liquidsoap.liq at container start (start.sh)
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:?add ICECAST_SOURCE_PASSWORD to .env}
+      ICECAST_RELAY_PASSWORD: ${ICECAST_RELAY_PASSWORD:-}
+      ICECAST_ADMIN_USER: ${ICECAST_ADMIN_USER:-admin}
+      ICECAST_ADMIN_PASSWORD: ${ICECAST_ADMIN_PASSWORD:?add ICECAST_ADMIN_PASSWORD to .env}
     volumes:
       - data:/data
       - music:/radio/music

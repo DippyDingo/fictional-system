@@ -1,4 +1,5 @@
 # Frequency 441 — Liquidsoap playlist -> Icecast
+# Rendered at container start from .env via envsubst (see radio/start.sh).
 # Music lives on the shared `music` volume (/radio/music), uploaded by admins.
 
 set("log.file", false)
@@ -26,7 +27,7 @@ radio = audio.normalize(radio)
 output.icecast(
   %mp3(bitrate=128, samplerate=44100, stereo=true),
   host="localhost", port=8000,
-  user="source", password="freq441-source",
+  user="source", password="${ICECAST_SOURCE_PASSWORD}",
   mount="stream.mp3",
   name="Frequency 441",
   description="Your mood frequency · 44.1 kHz",
