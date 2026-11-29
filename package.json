@@ -16,6 +16,7 @@
     "seed": "node src/seed.js",
     "horoscope": "node src/generate-horoscope.js",
     "gen:audio": "node scripts/gen-audio.mjs",
+    "vercel:build": "mkdir -p public && cp -r src/site/static/. public/",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {

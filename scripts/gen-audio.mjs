@@ -80,13 +80,18 @@ function writeWav(file, samples) {
 const outDir = path.resolve('storage');
 const streamDir = path.join(outDir, 'stream');
 const episodesDir = path.join(outDir, 'episodes');
+// Committed copies: used by the website demo stream and by serverless
+// deployments (Vercel) where ./storage does not exist.
+const staticAudioDir = path.resolve('src/site/static/audio-demo');
 fs.mkdirSync(streamDir, { recursive: true });
 fs.mkdirSync(episodesDir, { recursive: true });
+fs.mkdirSync(staticAudioDir, { recursive: true });
 
 for (const spec of TRACKS) {
   const samples = renderTrack(spec);
   writeWav(path.join(streamDir, spec.file), samples);
   writeWav(path.join(episodesDir, spec.file), samples);
+  writeWav(path.join(staticAudioDir, spec.file), samples);
   console.log(`✓ ${spec.file} (${spec.seconds}s, ${(samples.length / RATE).toFixed(1)}s audio)`);
 }
-console.log(`\nDemo audio ready: ${streamDir} + ${episodesDir}`);
+console.log(`\nDemo audio ready: ${streamDir} + ${episodesDir} + ${staticAudioDir}`);

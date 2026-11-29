@@ -1,13 +1,14 @@
 /**
  * Demo seed: shows, episodes, gallery, sample bot activity and today’s
  * horoscope. Idempotent — skips when data already exists.
+ * Used by `npm run seed` and by the website bootstrap (fresh DB on a
+ * serverless cold start, e.g. Vercel).
  * Run: npm run seed
  */
+import { pathToFileURL } from 'node:url';
 import { all, get, openDb, run } from './db.js';
 import { ensureTodayForecast } from './forecasts.js';
 import { logger } from './logger.js';
-
-openDb();
 
 const SHOWS = [
   {
@@ -17,8 +18,8 @@ const SHOWS = [
     desc_en: 'Synthwave and city frequencies for those driving where the streetlights outnumber the people.',
     host_ru: 'Аля Волн', host_en: 'Alia Voln', cover: '/img/covers/night-drive.jpg',
     episodes: [
-      { ru: 'Выпуск 12 — трасса М-4 после заката', en: 'Episode 12 — the M-4 highway after sunset', audio: 'track-night-drive.wav' },
-      { ru: 'Выпуск 11 — неон не спит', en: 'Episode 11 — the neon never sleeps', audio: 'track-city-lights.wav' },
+      { ru: 'Выпуск 12 — трасса М-4 после заката', en: 'Episode 12 — the M-4 highway after sunset', audio: '/audio-demo/track-night-drive.wav' },
+      { ru: 'Выпуск 11 — неон не спит', en: 'Episode 11 — the neon never sleeps', audio: '/audio-demo/track-city-lights.wav' },
     ],
   },
   {
@@ -28,7 +29,7 @@ const SHOWS = [
     desc_en: 'Ambient and soft jazz to wake up on the right frequency.',
     host_ru: 'Марк Тихий', host_en: 'Mark Tikhiy', cover: '/img/covers/resonance.jpg',
     episodes: [
-      { ru: 'Выпуск 40 — вода и горы', en: 'Episode 40 — water and mountains', audio: 'track-low-orbit.wav' },
+      { ru: 'Выпуск 40 — вода и горы', en: 'Episode 40 — water and mountains', audio: '/audio-demo/track-low-orbit.wav' },
     ],
   },
   {
@@ -38,7 +39,7 @@ const SHOWS = [
     desc_en: 'Double bass, trumpet and smoke: classics — and newer than new.',
     host_ru: 'Луис Ким', host_en: 'Louis Kim', cover: '/img/covers/jazz.jpg',
     episodes: [
-      { ru: 'Выпуск 23 — фиолетовый свет', en: 'Episode 23 — violet light', audio: 'track-purple-freq.wav' },
+      { ru: 'Выпуск 23 — фиолетовый свет', en: 'Episode 23 — violet light', audio: '/audio-demo/track-purple-freq.wav' },
     ],
   },
   {
@@ -48,8 +49,8 @@ const SHOWS = [
     desc_en: 'Space ambient and lo-fi for low-orbit flights.',
     host_ru: 'Оля Космо', host_en: 'Olya Kosmo', cover: '/img/covers/cosmo.jpg',
     episodes: [
-      { ru: 'Выпуск 7 — колыбельная на орбите', en: 'Episode 7 — a lullaby in orbit', audio: 'track-low-orbit.wav' },
-      { ru: 'Выпуск 6 — станции-призраки', en: 'Episode 6 — ghost stations', audio: 'track-polnoch.wav' },
+      { ru: 'Выпуск 7 — колыбельная на орбите', en: 'Episode 7 — a lullaby in orbit', audio: '/audio-demo/track-low-orbit.wav' },
+      { ru: 'Выпуск 6 — станции-призраки', en: 'Episode 6 — ghost stations', audio: '/audio-demo/track-polnoch.wav' },
     ],
   },
   {
@@ -59,7 +60,7 @@ const SHOWS = [
     desc_en: 'House, disco and lasers: three hours after which you won’t need the night.',
     host_ru: 'DJ Апгрейд', host_en: 'DJ Upgrade', cover: '/img/covers/upgrade.jpg',
     episodes: [
-      { ru: 'Выпуск 31 — курс на рассвет', en: 'Episode 31 — heading for the dawn', audio: 'track-city-lights.wav' },
+      { ru: 'Выпуск 31 — курс на рассвет', en: 'Episode 31 — heading for the dawn', audio: '/audio-demo/track-city-lights.wav' },
     ],
   },
 ];
@@ -86,7 +87,7 @@ function seedShows() {
       run(
         `INSERT INTO episodes (show_id, title_ru, title_en, audio_key, duration_sec, published_at)
          VALUES (?, ?, ?, ?, ?, datetime('now', ?))`,
-        row.id, ep.ru, ep.en, `episodes/${ep.audio}`, 210, `-${n++} days`,
+        row.id, ep.ru, ep.en, ep.audio, 210, `-${n++} days`,
       );
     }
   }
@@ -127,11 +128,36 @@ function seedBotActivity() {
   return true;
 }
 
-const seededShows = seedShows();
-seedGallery();
-seedBotActivity();
-const { forecast } = await ensureTodayForecast(new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' }));
+/** Full seed. Idempotent — safe to call on every boot. */
+export async function seedDemoData() {
+  openDb();
+  const shows = seedShows();
+  const gallery = seedGallery();
+  const activity = seedBotActivity();
+  const { forecast } = await ensureTodayForecast(new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' }));
+  return { shows, gallery, activity, forecast };
+}
 
-logger.info({ shows: seededShows }, 'seed complete');
-console.log(`✓ Seed done. Shows: ${all('SELECT slug FROM shows').length}, episodes: ${all('SELECT id FROM episodes').length}, gallery: ${all('SELECT id FROM gallery').length}`);
-console.log(`✓ Today’s horoscope: «${forecast.ru.headline}»`);
+/**
+ * Bootstrap for the website (local + serverless cold start):
+ * seed demo content on a fresh database and always keep today’s
+ * horoscope in place (generates one with the mock generator if no key).
+ */
+export async function bootstrapDemoData() {
+  openDb();
+  if (!get('SELECT id FROM shows LIMIT 1')) {
+    const result = await seedDemoData();
+    logger.info(result, 'demo data seeded');
+  } else {
+    await ensureTodayForecast(new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' }));
+  }
+}
+
+/* CLI entry: `npm run seed` */
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const result = await seedDemoData();
+  logger.info(result, 'seed complete');
+  console.log(`✓ Seed done. Shows: ${all('SELECT slug FROM shows').length}, episodes: ${all('SELECT id FROM episodes').length}, gallery: ${all('SELECT id FROM gallery').length}`);
+  console.log(`✓ Today’s horoscope: «${result.forecast.ru.headline}»`);
+}

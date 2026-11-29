@@ -40,7 +40,9 @@ export const config = {
     isProd: env.NODE_ENV === 'production',
   },
   db: {
-    path: env.DB_PATH ?? './data/app.db',
+    // Serverless platforms (Vercel) have an ephemeral filesystem: only /tmp is
+    // writable, so the demo DB lives there; use an external DB for persistence.
+    path: env.DB_PATH ?? (env.VERCEL ? '/tmp/freq441-demo.db' : './data/app.db'),
   },
   ai: {
     apiKey: env.OPENAI_API_KEY ?? '',

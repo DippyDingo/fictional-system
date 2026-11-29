@@ -1,262 +1,38 @@
-import path from 'node:path';
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import Fastify from 'fastify';
-import cookie from '@fastify/cookie';
-import staticFiles from '@fastify/static';
-import view from '@fastify/view';
-import ejs from 'ejs';
-
+import { buildApp, todayDateUtc } from './app.js';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
-import { openDb, all, get } from '../db.js';
-import { ensureTodayForecast, getForecastByDate, listForecastDates } from '../forecasts.js';
-import { detectLang, isLocale, t, dayName, ZODIAC } from '../i18n.js';
-import { nowPlaying, streamUrl } from '../radio.js';
-import { localPath, publicUrl, s3Enabled } from '../s3.js';
+import { ensureTodayForecast } from '../forecasts.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const STATIC_ROOT = path.join(__dirname, 'static');
-
-openDb();
-
-const app = Fastify({
-  loggerInstance: logger,
-  trustProxy: true,
-});
-
-await app.register(cookie);
-await app.register(view, { engine: { ejs }, root: path.join(__dirname, 'views'), defaultContext: { ZODIAC } });
-await app.register(staticFiles, { root: STATIC_ROOT, prefix: '/' });
-
-/* ── i18n per request ─────────────────────────────────────────────────────── */
-
-app.decorateRequest('lang', 'ru');
-app.decorateRequest('tt', () => (key, vars) => '');
-app.decorateRequest('viewData', () => ({}));
-
-app.addHook('onRequest', async (req, reply) => {
-  const queryLang = typeof req.query === 'object' ? req.query?.lang : undefined;
-  req.lang = detectLang(queryLang, req.cookies?.lang, req.headers['accept-language'] ?? '');
-  if (isLocale(queryLang)) {
-    reply.setCookie('lang', req.lang, { path: '/', maxAge: 365 * 24 * 3600, sameSite: 'lax' });
-  }
-  req.tt = (key, vars) => t(req.lang, key, vars);
-  req.viewData = {};
-});
-
-function ctx(req, extra = {}) {
-  return {
-    lang: req.lang,
-    t: req.tt,
-    dayName: (i) => dayName(req.lang, i),
-    ZODIAC,
-    config,
-    currentPath: req.url.split('?')[0],
-    switchLang: (path, lang) => `${path}?lang=${lang}`,
-    ...extra,
-  };
-}
-
-/* ── Pages ────────────────────────────────────────────────────────────────── */
-
-const SHOW_FIELDS = (lang) => ({
-  title: lang === 'en' ? 'title_en' : 'title_ru',
-  desc: lang === 'en' ? 'desc_en' : 'desc_ru',
-  host: lang === 'en' ? 'host_en' : 'host_ru',
-});
-const EP_FIELDS = (lang) => ({
-  title: lang === 'en' ? 'title_en' : 'title_ru',
-  desc: lang === 'en' ? 'desc_en' : 'desc_ru',
-});
-
-app.get('/', async (req, reply) => {
-  const f = SHOW_FIELDS(req.lang);
-  const ep = EP_FIELDS(req.lang);
-  const now = await nowPlaying();
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' });
-  const forecast = getForecastByDate(today) ?? getLatestForecast();
-  const jsDay = new Date().getDay();
-  const dow = jsDay === 0 ? 6 : jsDay - 1;
-  const todaysShows = all(`SELECT * FROM shows WHERE day_of_week = ${dow} ORDER BY start_time`);
-  const shows = all('SELECT * FROM shows ORDER BY day_of_week, start_time LIMIT 4');
-  const episodes = all(
-    `SELECT episodes.*, shows.slug AS show_slug, shows.cover FROM episodes
-     JOIN shows ON shows.id = episodes.show_id ORDER BY episodes.published_at DESC LIMIT 3`,
-  );
-  const requests = all(`SELECT * FROM song_requests WHERE status IN ('approved','played') ORDER BY created_at DESC LIMIT 8`);
-  const subscriberCount = get(`SELECT COUNT(*) AS n FROM subscribers WHERE active = 1`)?.n ?? 0;
-
-  return reply.view('pages/index.ejs', ctx(req, {
-    meta: { title: t(req.lang, 'meta.tagline') },
-    now, streamUrl: streamUrl(), forecast,
-    todaysShows, shows, episodes, requests,
-    subscriberCount,
-    coverUrl: shows[0]?.cover ?? '',
-    f, ep,
-  }));
-});
-
-app.get('/horoscope', async (req, reply) => {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' });
-  const forecast = await ensureTodayForecast(today);
-  const dates = listForecastDates(10);
-  return reply.view('pages/horoscope.ejs', ctx(req, {
-    meta: { title: t(req.lang, 'horoscope.title') },
-    forecast: forecast.forecast, dates,
-  }));
-});
-
-app.get('/schedule', async (req, reply) => {
-  const f = SHOW_FIELDS(req.lang);
-  const shows = all('SELECT * FROM shows ORDER BY day_of_week, start_time');
-  return reply.view('pages/schedule.ejs', ctx(req, {
-    meta: { title: t(req.lang, 'schedule.title') },
-    shows, byDay: [0, 1, 2, 3, 4, 5, 6].map((d) => shows.filter((s) => s.day_of_week === d)),
-    todayDow: (() => { const j = new Date().getDay(); return j === 0 ? 6 : j - 1; })(),
-    now: new Date(), f,
-  }));
-});
-
-app.get('/shows', async (req, reply) => {
-  const f = SHOW_FIELDS(req.lang);
-  const shows = all('SELECT * FROM shows ORDER BY day_of_week, start_time');
-  const counts = Object.fromEntries(all('SELECT show_id, COUNT(*) AS n FROM episodes GROUP BY show_id').map((r) => [r.show_id, r.n]));
-  return reply.view('pages/shows.ejs', ctx(req, { meta: { title: t(req.lang, 'shows.title') }, shows, counts, f }));
-});
-
-app.get('/shows/:slug', async (req, reply) => {
-  const f = SHOW_FIELDS(req.lang);
-  const ep = EP_FIELDS(req.lang);
-  const show = get('SELECT * FROM shows WHERE slug = ?', req.params.slug);
-  if (!show) return reply.callNotFound();
-  const episodes = all('SELECT * FROM episodes WHERE show_id = ? ORDER BY published_at DESC', show.id);
-  return reply.view('pages/show.ejs', ctx(req, {
-    meta: { title: show[f.title] },
-    show, episodes, f, ep,
-    epUrl: (key) => publicUrl(key),
-  }));
-});
-
-app.get('/gallery', async (req, reply) => {
-  const items = all('SELECT * FROM gallery ORDER BY taken_at DESC').map((g) => ({
-    ...g,
-    url: g.key.startsWith('/img/') ? g.key : publicUrl(g.key),
-    caption: req.lang === 'en' ? g.caption_en : g.caption_ru,
-  }));
-  return reply.view('pages/gallery.ejs', ctx(req, { meta: { title: t(req.lang, 'gallery.title') }, items }));
-});
-
-app.get('/about', async (req, reply) => {
-  return reply.view('pages/about.ejs', ctx(req, { meta: { title: t(req.lang, 'about.title') } }));
-});
-
-/* ── Stream & media ───────────────────────────────────────────────────────── */
-
-/** Player stream: proxies/redirects to Icecast in production, serves the
- *  generated demo loop when the radio stack is not reachable. */
-app.get('/stream', async (req, reply) => {
-  if (config.radio.publicStreamUrl) {
-    return reply.redirect(302, config.radio.publicStreamUrl);
-  }
-  const dir = path.resolve('storage', 'stream');
-  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith('.wav')).sort() : [];
-  if (!files.length) return reply.code(503).send('demo audio missing: run `npm run gen:audio`');
-  const pick = files[Math.floor((Date.now() / 60000) % files.length)];
-  reply.header('Content-Type', 'audio/wav');
-  reply.header('Cache-Control', 'no-store');
-  return reply.send(fs.createReadStream(path.join(dir, pick)));
-});
-
-/** Local fallback for S3 objects in development (uploads, episodes, photos). */
-app.get('/media/*', async (req, reply) => {
-  const key = req.params['*'];
-  if (!key) return reply.callNotFound();
-  if (key.startsWith('img/')) return reply.redirect(302, `/${key}`);
-  const file = localPath(key);
-  if (!file || !fs.existsSync(file)) return reply.callNotFound();
-  const ext = path.extname(file).toLowerCase();
-  const types = { '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webm': 'audio/webm' };
-  if (types[ext]) reply.header('Content-Type', types[ext]);
-  reply.header('Cache-Control', 'public, max-age=3600');
-  return reply.send(fs.createReadStream(file));
-});
-
-/* ── API (used by the bot, cron and integrations) ─────────────────────────── */
-
-app.get('/api/now', async () => ({ ...(await nowPlaying()), streamUrl: streamUrl() }));
-
-app.get('/api/forecast', async (req) => {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' });
-  return getForecastByDate(today) ?? (await ensureTodayForecast(today)).forecast;
-});
-
-app.get('/api/schedule', async () => all('SELECT * FROM shows ORDER BY day_of_week, start_time'));
-
-/** Bot pushes approved song requests here; protected by X-API-Token. */
-app.post('/api/song-requests', async (req, reply) => {
-  if (req.headers['x-api-token'] !== config.app.apiToken) return reply.code(401).send({ error: 'unauthorized' });
-  const { chat_id, user_name, track, dedication } = req.body ?? {};
-  if (!chat_id || !track) return reply.code(400).send({ error: 'chat_id and track required' });
-  const r = get(
-    `INSERT INTO song_requests (chat_id, user_name, track, dedication) VALUES (?, ?, ?, ?) RETURNING *`,
-    Number(chat_id), String(user_name ?? 'anonymous'), String(track), String(dedication ?? ''),
-  );
-  return reply.code(201).send(r);
-});
-
-/** Cron endpoint to force forecast generation (protected). */
-app.post('/api/cron/forecast', async (req, reply) => {
-  if (req.headers['x-api-token'] !== config.app.apiToken) return reply.code(401).send({ error: 'unauthorized' });
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' });
-  const { forecast, created } = await ensureTodayForecast(today);
-  return { date: today, created, source: forecast.source ?? getForecastByDate(today)?.source };
-});
-
-app.get('/api/health', async () => ({ ok: true, uptime: process.uptime(), s3: s3Enabled() ? 's3' : 'local' }));
-
-/* ── Daily cron: horoscope at 07:00 UTC + on boot if missing ──────────────── */
+/**
+ * Long-running entry point (local dev / Docker). On serverless platforms
+ * (Vercel) the app is started by api/index.js instead.
+ */
+const app = await buildApp();
 
 async function dailyHoroscope() {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' });
   try {
-    await ensureTodayForecast(today);
-    logger.info({ date: today }, 'daily horoscope ensured');
+    await ensureTodayForecast(todayDateUtc());
+    logger.info({ date: todayDateUtc() }, 'daily horoscope ensured');
   } catch (err) {
     logger.error({ err }, 'daily horoscope failed');
   }
 }
-await dailyHoroscope();
-let lastCronDate = todayDateUtc();
-setInterval(() => {
-  const date = todayDateUtc();
-  if (date !== lastCronDate) {
-    lastCronDate = date;
-    const hour = new Date().getUTCHours();
-    if (hour >= 7) void dailyHoroscope();
-  }
-}, 60 * 1000);
-
-function todayDateUtc() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' });
-}
-
-/* ── Errors & 404 ─────────────────────────────────────────────────────────── */
-
-app.setNotFoundHandler(async (req, reply) => {
-  reply.code(404);
-  return reply.view('pages/404.ejs', ctx(req, { meta: { title: '404' } }));
-});
-app.setErrorHandler((err, req, reply) => {
-  logger.error({ err, url: req.url }, 'request failed');
-  reply.code(err.statusCode ?? 500).send({ error: 'internal error' });
-});
-
-/* ── Boot ─────────────────────────────────────────────────────────────────── */
 
 try {
   await app.listen({ port: config.app.port, host: config.app.host });
   logger.info({ url: `http://${config.app.host}:${config.app.port}` }, 'frequency441 website on air');
+
+  // Daily cron: when the UTC date flips and it is 07:00+ already, generate
+  // the horoscope. (On Vercel the same is done by the /api/cron/forecast
+  // endpoint driven by vercel.json crons.)
+  let lastCronDate = todayDateUtc();
+  setInterval(() => {
+    const date = todayDateUtc();
+    if (date !== lastCronDate) {
+      lastCronDate = date;
+      if (new Date().getUTCHours() >= 7) void dailyHoroscope();
+    }
+  }, 60 * 1000);
 } catch (err) {
   logger.error({ err }, 'failed to start');
   process.exit(1);

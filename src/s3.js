@@ -53,9 +53,11 @@ export async function putObject(key, body, contentType = 'application/octet-stre
   return key;
 }
 
-/** Public URL of a stored object: CDN in production, local media route in dev. */
+/** Public URL of a stored object: CDN in production, local media route in dev.
+ *  Keys that already start with "/" are treated as static site assets. */
 export function publicUrl(key) {
   if (!key) return '';
+  if (key.startsWith('/')) return key;
   if (s3Enabled()) {
     const base = config.s3.cdnBase || `${config.s3.endpoint}/${config.s3.bucket}`;
     return `${base}/${key}`;

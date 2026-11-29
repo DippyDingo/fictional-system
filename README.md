@@ -99,6 +99,23 @@ docker compose --profile bot up -d      # + Telegram-бот
 Порты: сайт `3000`, Icecast `8000` (поток `/stream.mp3`, статус `/status-json.xsl`).
 Пароли Icecast сменить в `radio/icecast.xml`.
 
+## Деплой на Vercel (serverless-витрина)
+
+Проект Vercel-совместим: `api/index.js` — serverless-вход сайта (Fastify через
+`x-matched-path`), `api/bot.js` — webhook-режим бота, `vercel.json` — крон
+гороскопа в 07:00 UTC. Демо-данные самосеются при холодном старте, аудио
+лежит в `src/site/static/audio-demo/`.
+
+```bash
+vercel link && vercel --prod
+# опционально, для бота-вебхука: BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET в проекте
+# затем: https://api.telegram.org/bot<TOKEN>/setWebhook?url=<DEPLOY_URL>/api/bot&secret_token=<SECRET>
+```
+
+Ограничения serverless: SQLite живёт в `/tmp` (эфемерная, самосеется), для
+прод-персистентности используй Docker/VPS-вариант или внешнюю БД (Turso/Neon);
+long-polling бота и Icecast-стриминг остаются на долгоживущем хосте.
+
 ## CI/CD
 
 - `.github/workflows/ci.yml` — `npm ci` + сиды + `node --test` на каждый push/PR.
