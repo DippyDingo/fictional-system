@@ -1,8 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "installCommand": "npm install",
   "buildCommand": "npm run vercel:build",
   "outputDirectory": "public",
+  "functions": {
+    "api/index.js": { "includeFiles": "src/site/views/**" },
+    "api/bot.js": {}
+  },
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
   "crons": [
     {

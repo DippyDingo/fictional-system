@@ -19,7 +19,11 @@ import { renderDemoTrack, rotatedDemoTrack } from '../synth.js';
 import { svgFor } from '../imgsvg.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const STATIC_ROOT = path.join(__dirname, 'static');
+// Roots resolve from the project root (cwd), which matches every runtime:
+// local dev, Docker (/app) and Vercel lambdas (/var/task with includeFiles).
+const ROOT = process.cwd();
+export const STATIC_ROOT = path.join(ROOT, 'src/site/static');
+export const VIEWS_ROOT = path.join(ROOT, 'src/site/views');
 
 const SHOW_FIELDS = (lang) => ({
   title: lang === 'en' ? 'title_en' : 'title_ru',
@@ -63,7 +67,9 @@ export async function buildApp() {
   });
 
   await app.register(cookie);
-  await app.register(view, { engine: { ejs }, root: path.join(__dirname, 'views'), defaultContext: { ZODIAC } });
+  if (fs.existsSync(VIEWS_ROOT)) {
+    await app.register(view, { engine: { ejs }, root: VIEWS_ROOT, defaultContext: { ZODIAC } });
+  }
   // Static files exist on long-lived hosts; on serverless the CDN serves
   // public/ directly (see vercel.json routes), so tolerate a missing dir.
   if (fs.existsSync(STATIC_ROOT)) {
